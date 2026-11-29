@@ -10,7 +10,7 @@
   </tr>
   <tr>
     <td colspan="2" style="border: none; padding-top: 0.5em;">
-  <strong>Version:</strong> 2.10.1
+  <strong>Version:</strong> 2.10.2
     </td>
   </tr>
 </table>
@@ -37,6 +37,8 @@ All options are optional.
 
 **Metlink Departure Board** (`custom:metlink-departure-board-card`)
 
+![Metlink Departure Board showing expandable stop departures](docs/images/metlink-departure-board-card.png)
+
 | Option | Meaning |
 |---|---|
 | `height` | Card height in pixels (`500`) or any CSS size (`60vh`). Without it, drag the bottom-right corner to resize. |
@@ -46,6 +48,8 @@ All options are optional.
 | `map_id` | The `id` of the map card whose route colours the board should follow. |
 
 **Metlink Map** (`custom:metlink-map-card`)
+
+![Metlink Map showing live transit, routes, zones, and map filters](docs/images/metlink-map-card.png)
 
 | Option | Meaning |
 |---|---|
@@ -70,7 +74,7 @@ Simply put I got frustrated :smile: trying to make my dashboard do things the en
 
 ## Installation
 
-You can install Metlink Explorer either manually or via HACS as a custom repository.
+You can install Metlink Explorer either manually or through Home Assistant Marketplace as a custom repository.
 
 ### Option A — Manual Installation
 
@@ -81,37 +85,28 @@ You can install Metlink Explorer either manually or via HACS as a custom reposit
 4. Go to **Settings** > **Devices & Services** > **Add Integration**
 5. Search for "Metlink Explorer" and follow the setup wizard
 
-### Option B — Install via HACS (Custom Repository)
+### Option B — Install via Marketplace (Custom Repository)
 
-Prerequisite: HACS is installed in your Home Assistant. If you don’t have HACS yet, see [Installing HACS](#installing-hacs).
+Starting with Home Assistant 2026.11, the **Marketplace** is included with Home Assistant and replaces the separately installed HACS custom integration. Connect a GitHub account when prompted to add a custom repository.
 
-1. In Home Assistant, open **HACS**
-2. Click the three dots menu (⋮) > **Custom repositories**
-3. Add repository URL: `https://github.com/iamawumpas/Metlink-Explorer`
-    - Category: "Integration"
-4. Click **Add**
-5. Find "Metlink Explorer" in HACS > Integrations and click **Download**
+1. In Home Assistant, go to **Settings** > **Marketplace**
+2. Select **Add from link** in the upper-right corner
+3. Under **GitHub link**, enter: `https://github.com/iamawumpas/Metlink-Explorer`
+4. Select **Add**. If prompted for the content type, choose **Integration** and add it again
+5. Open "Metlink Explorer" from the Marketplace list and select **Install** or **Download**
 6. Restart Home Assistant when prompted
 7. Go to **Settings** > **Devices & Services** > **Add Integration**
 8. Search for "Metlink Explorer" and complete the setup
 
-## Installing HACS
+## Home Assistant 2026.10 and older
 
-HACS (Home Assistant Community Store) is the recommended way to discover and manage third‑party integrations like this one.
+Older Home Assistant versions use HACS rather than the built-in Marketplace. Follow the [HACS setup guide](https://hacs.xyz/docs/setup/download/) and then use HACS's **Custom repositories** option with `https://github.com/iamawumpas/Metlink-Explorer`, category **Integration**, to install this integration.
 
-Quick guide:
-
-1. Ensure Home Assistant “Advanced Mode” is enabled (Profile > Advanced Mode)
-2. Follow the official HACS installation guide:
-  - Prerequisites: https://hacs.xyz/docs/setup/prerequisites
-  - Installation: https://hacs.xyz/docs/setup/download/
-3. Restart Home Assistant after installing HACS
-4. Add the HACS integration: Settings > Devices & Services > Add Integration > search for “HACS” and complete onboarding
-5. After HACS is set up, return to “Option B — Install via HACS” above
+After upgrading to Home Assistant 2026.11, your existing HACS installation and custom repositories are carried into the Marketplace automatically; do not install HACS again.
 
 ## Setup Process
 
-1. **API keys**: Enter your Metlink Open Data API key (get one free from [Metlink Developer Portal](https://opendata.metlink.org.nz/)). The AISStream key is optional.
+1. **API keys**: Enter your Metlink Open Data API key (get one free from [Metlink Developer Portal](https://opendata.metlink.org.nz/)). The AISStream key is optional; [create a free AISStream account](https://aisstream.io/account) to obtain one for live ferry tracking.
 2. **Wait for the first timetable download**: it runs in the background and can take several minutes. Home Assistant is not held up.
 3. **Add the card**: edit a dashboard, add the **Metlink Departure Board** card, search for your stop and choose where you are heading.
 
@@ -129,7 +124,7 @@ See [CHANGELOG.md](CHANGELOG.md) for development progress and version history.
 
 
 ## Acknowledgments
-Inspiration for this integration go to the following HACS Integrations:
+Inspiration for this integration goes to the following community integrations:
  - GTFS2 for Static and RealTime Public transport status collecting in Home Assistant https://github.com/vingerha/gtfs2
  - Metlink Wellington Transport for Home Assistant https://github.com/make-all/metlink-nz
 
