@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated the README map-card screenshot to show the latest two-column controls and current map layout.
 - Added a link to the AISStream API documentation alongside the Metlink Open Data documentation.
+- Expanded the README introduction to explain the project's motivation and the API compatibility problems it addresses.
 
 ## [2.10.2] - 2026-11-29
 

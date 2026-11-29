@@ -19,6 +19,16 @@ A Home Assistant custom integration that brings Wellington public transport from
 
 > **Version 2 is a rebuild and is not compatible with version 1.** Entities, setup options and card configuration have all changed. See the [changelog](CHANGELOG.md) for what changed and why. Version 1 code is no longer included in this repository.
 
+# Why this integration?
+
+Simply put I got frustrated :smile:
+
+I don't like the Metlik website and phone app, and I tried the Metlink Wellington Transport for Home Assistant and trying to make my it do things the entities couldn't/wouldn't/probably shouldn't do.
+
+It also turns out that while the Metlink API uses the GTFS standard for publishing its scheduling data and real-time data, it does not fully conform to the standard. The result is many fields do not behave the way they were meant to, contain different data, or data is formatted incorrectly.
+
+So, I wanted an integration that gathers all of the data, fixes many of these problems, and serves it to custom cards. The way I want.
+
 ## Features
 
 - **Departure board**: search for several stops (up to 8), each shown as a coloured chip, and choose where you are heading from each ("Towards Courtenay Place"). Each stop starts with its next 3 departures; click its heading to expand it independently and scroll through additional departures. Expanded stops collapse after 60 seconds without scrolling. Departures are grouped by stop, with every route and the destination on each row. Delays, early running, cancellations and skipped stops are merged in, and departures after today show the day ("Tue 08:43 AM").
