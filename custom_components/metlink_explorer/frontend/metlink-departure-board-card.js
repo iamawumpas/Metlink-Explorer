@@ -39,7 +39,7 @@ class MetlinkDepartureBoardCard extends HTMLElement {
     if (!stops.length && this._config.stop_id) stops = [{ id: this._config.stop_id, name: this._config.stop_id, towards: this._config.towards || "" }];
     this._sel = { stops: stops.slice(0, MAX_STOPS).map((s, i) => ({ id: s.id, name: s.name || s.id, towards: s.towards || "", color: cssColor(s.color, PALETTE[i % PALETTE.length]) })), height: Number(saved.height) > 0 ? Number(saved.height) : 0, routeColors: saved.routeColors && typeof saved.routeColors === "object" ? saved.routeColors : {} };
     this._records = Math.max(0, parseInt(this._config.records, 10) || 0);
-    this._limit = Math.max(this._config.limit || 10, this._records);
+    this._limit = Math.max(this._config.limit || 10, this._records, 8);
     const h = this._config.height;
     this._height = h ? (typeof h === "number" || /^\d+(\.\d+)?$/.test(String(h)) ? `${h}px` : String(h)) : "";
   }
@@ -81,6 +81,7 @@ class MetlinkDepartureBoardCard extends HTMLElement {
     clearInterval(this._tick);
     document.removeEventListener("pointerup", this._onUp);
     this._unsubscribe();
+    clearTimeout(this._collapseTimer);
   }
 
   getCardSize() { return 6; }
@@ -89,6 +90,7 @@ class MetlinkDepartureBoardCard extends HTMLElement {
 
   _build() {
     this._built = true;
+    this._expandedStops = new Set();
     this.innerHTML = `
       <div class="mx-card" style="background:var(--ha-card-background,var(--card-background-color,#fff));border-radius:var(--ha-card-border-radius,12px);box-shadow:var(--ha-card-box-shadow,none);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--divider-color));color:var(--primary-text-color);overflow:hidden;resize:vertical;min-height:160px;display:flex;flex-direction:column;box-sizing:border-box">
         <style>
@@ -101,7 +103,8 @@ class MetlinkDepartureBoardCard extends HTMLElement {
           .mx .chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:1em;padding:0 4px}
           .mx .tw{display:flex;align-items:center;gap:6px}.mx .tw i{flex:none;width:10px;height:10px;border-radius:50%}
           .mx .body{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0}
-          .mx .grp{margin-top:10px}.mx .gh{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:4px}
+          .mx .grp{margin-top:10px}.mx .gh{display:block;width:100%;border:0;border-left:6px solid;background:none;color:inherit;padding:2px 0 2px 8px;text-align:left;font:inherit;font-weight:600;margin:0 0 4px;cursor:pointer}.mx .gh::before{content:"▶";display:inline-block;margin-right:6px;transition:transform .15s ease}.mx .gh[aria-expanded=true]::before{transform:rotate(90deg)}
+          .mx .dep-list.expanded{max-height:240px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
           .mx .badge{position:relative;display:inline-block;min-width:2.2em;text-align:center;padding:2px 6px;border-radius:4px;font-weight:600}
           .mx .dep{display:flex;align-items:center;gap:8px;padding:5px 10px;margin:2px 0;border-radius:6px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.7)}
           .mx .dep .st{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -119,6 +122,7 @@ class MetlinkDepartureBoardCard extends HTMLElement {
     const q = (s) => this.querySelector(s);
     this._el = { card: q(".mx-card"), search: q(".search"), hits: q(".hits"), chips: q(".chips"), tws: q(".tws"), body: q(".body") };
     this._el.search.addEventListener("input", () => this._search());
+    ["scroll", "wheel", "touchmove"].forEach((event) => this._el.body.addEventListener(event, () => { if (!this._restoringScroll) this._resetCollapseTimer(); }, { passive: true, capture: true }));
     this._applyHeight();
     this._el.card.addEventListener("pointerdown", (e) => {
       if (this._height || e.target.closest("input,select,button")) return;
@@ -257,8 +261,18 @@ class MetlinkDepartureBoardCard extends HTMLElement {
     this._unsubs = {};
   }
 
+  _resetCollapseTimer() {
+    clearTimeout(this._collapseTimer);
+    if (!this._expandedStops?.size) return;
+    this._collapseTimer = setTimeout(() => {
+      this._expandedStops.clear();
+      this._renderRows();
+    }, 60000);
+  }
+
   _renderRows() {
     if (!this._built || !this._rows) return;
+    const scrollTop = [...(this._el.body.querySelectorAll(".dep-list.expanded") || [])].reduce((out, list) => { out[list.dataset.stop] = list.scrollTop; return out; }, {});
     const stops = this._sel.stops;
     if (!stops.length) return;
     const now = Date.now() / 1000;
@@ -274,7 +288,9 @@ class MetlinkDepartureBoardCard extends HTMLElement {
     if (waiting === stops.length) return;
     const mapColors = this._mapColors();
     const html = [...stops].sort(byName).map((s) => {
-      const items = deps.filter((d) => d.s === s).sort((a, b) => a.r.timestamp_expected - b.r.timestamp_expected).slice(0, this._records || undefined).map(({ r }) => {
+      const expanded = this._expandedStops.has(s.id);
+      const departures = deps.filter((d) => d.s === s).sort((a, b) => a.r.timestamp_expected - b.r.timestamp_expected).slice(0, this._records ? Math.max(this._records, 8) : undefined);
+      const items = departures.slice(0, expanded ? undefined : 3).map(({ r }) => {
         const rid = String(r.route_id || r.route);
         const mapC = mapColors.get(rid);
         const own = mapC || cssColor(this._sel.routeColors[rid], "") || (r.color ? "#" + r.color : "");
@@ -289,10 +305,21 @@ class MetlinkDepartureBoardCard extends HTMLElement {
       const failed = this._rows[s.id] && !Array.isArray(this._rows[s.id]);
       const body = items || (failed || !this._rows[s.id] ? "" : `<p class="muted">No departures in the next 72 hours.</p>`);
       const towards = s.towards ? (this._dests[s.id] || []).find((d) => d.stop_id === s.towards) : null;
-      return `<div class="grp"><div class="gh" style="border-left:6px solid ${esc(s.color)};padding-left:8px">${esc(s.name)}${towards ? ` <span class="muted">towards ${esc(towards.name)}</span>` : ""}</div>${body}</div>`;
+      const listClass = expanded ? "dep-list expanded" : "dep-list";
+      return `<div class="grp"><button type="button" class="gh" data-expand="${esc(s.id)}" aria-expanded="${expanded}" style="border-left-color:${esc(s.color)}">${esc(s.name)}${towards ? ` <span class="muted">towards ${esc(towards.name)}</span>` : ""}</button><div class="${listClass}" data-stop="${esc(s.id)}">${body}</div></div>`;
     });
     const err = errors.length ? `<p class="muted">Live departures unavailable for ${esc(errors.join(", "))}.</p>` : "";
     this._el.body.innerHTML = err + html.join("");
+    this._restoringScroll = true;
+    this._el.body.querySelectorAll(".dep-list.expanded").forEach((list) => { if (scrollTop[list.dataset.stop]) list.scrollTop = scrollTop[list.dataset.stop]; });
+    requestAnimationFrame(() => { this._restoringScroll = false; });
+    this._el.body.querySelectorAll("[data-expand]").forEach((button) => button.addEventListener("click", () => {
+      const id = button.dataset.expand;
+      if (this._expandedStops.has(id)) this._expandedStops.delete(id);
+      else this._expandedStops.add(id);
+      this._resetCollapseTimer();
+      this._renderRows();
+    }));
     this._el.body.querySelectorAll("[data-rc]").forEach((i) => i.addEventListener("change", () => {
       this._sel.routeColors[i.dataset.rc] = i.value;
       this._save();

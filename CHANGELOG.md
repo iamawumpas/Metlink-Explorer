@@ -5,6 +5,14 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.0] - 2026-11-29
+
+### Added - Expandable stop departures
+
+- Departure-board stop groups now begin collapsed with the next 3 departures, making it easier to see more stops without a long list filling the card.
+- Click a stop heading to expand that stop independently and scroll through additional departures, with enough rows visible to show 8 at a time.
+- Expanded groups return to their 3-departure view after 60 seconds without scrolling, while live updates preserve the current expanded state and scroll position.
+
 ## [2.9.6] - 2026-11-29
 
 ### Fixed - Zone label size stays consistent

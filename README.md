@@ -10,7 +10,7 @@
   </tr>
   <tr>
     <td colspan="2" style="border: none; padding-top: 0.5em;">
-  <strong>Version:</strong> 2.9.6
+  <strong>Version:</strong> 2.10.0
     </td>
   </tr>
 </table>
@@ -21,7 +21,7 @@ A Home Assistant custom integration that brings Wellington public transport from
 
 ## Features
 
-- **Departure board**: search for several stops (up to 8), each shown as a coloured chip, and choose where you are heading from each ("Towards Courtenay Place"). Departures are grouped by stop, with every route and the destination on each row. Delays, early running, cancellations and skipped stops are merged in, and departures after today show the day ("Tue 08:43 AM").
+- **Departure board**: search for several stops (up to 8), each shown as a coloured chip, and choose where you are heading from each ("Towards Courtenay Place"). Each stop starts with its next 3 departures; click its heading to expand it independently and scroll through additional departures. Expanded stops collapse after 60 seconds without scrolling. Departures are grouped by stop, with every route and the destination on each row. Delays, early running, cancellations and skipped stops are merged in, and departures after today show the day ("Tue 08:43 AM").
 - **Whole network timetable**: all Metlink routes and stops are downloaded once, stored on disk and checked for changes every day. Bus, train, ferry and cable car are included, and school buses are flagged.
 - **Gentle on the API**: nothing is requested from Metlink while no card is open, and one failing feed never stops another.
 - **Live map**: the `metlink-map-card` shows live buses, trains and ferries, route lines and stops on a Leaflet map limited to the Wellington region. Use the mode buttons (Bus, Train, Ferry, Cable car) and the Filters panel to choose routes, route colours, stop colour and size, the map style and how much to darken it. Toggle a selected bus-route chip to show or hide that route; use its palette icon to change its colour or × to remove it. Select Home Assistant zones to display with their Home Assistant icons and friendly-name labels, and resize their markers from 50% to 150%. Your Home zone is shown by default. Until you choose a transport option, it is otherwise just a map.
