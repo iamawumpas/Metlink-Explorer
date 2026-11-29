@@ -5,6 +5,14 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.4] - 2026-11-29
+
+### Added - Show Home Assistant zones on the map
+
+- The Filters panel now includes a Zones section where users can choose which Home Assistant zones to display using only each zone's friendly name.
+- Home is shown by default, and selected zones use emoji markers with their configured radius circles and friendly-name tooltips.
+- An Icon size slider scales zone markers from 50% to 150%, and zone selections and size are saved for each Home Assistant user.
+
 ## [2.9.3] - 2026-11-29
 
 ### Fixed - Bus tracking and mobile map controls

@@ -91,10 +91,14 @@ class MetlinkMapCard extends HTMLElement {
       dim: this._config.dim ?? saved.dim ?? 0,
       stopColor: this._config.stop_color || saved.stopColor || "#ffb300",
       stopSize: this._config.stop_size ?? saved.stopSize ?? 10,
+      zones: this._config.zones || saved.zones || ["zone.home"],
+      zoneSize: this._config.zone_size ?? saved.zoneSize ?? 100,
       basemap: this._config.basemap || saved.basemap || "street",
       zoom: Math.min(19, Math.max(8, Math.round(Number(this._config.start_zoom ?? saved.zoom) || HOME_ZOOM))),
     };
     this._height = this._config.height || 480;
+    this._sel.zones = (Array.isArray(this._sel.zones) ? this._sel.zones : ["zone.home"]).filter((id) => typeof id === "string");
+    this._sel.zoneSize = Math.min(150, Math.max(50, Math.round(Number(this._sel.zoneSize) || 100)));
     for (const r of this._sel.routes) if (!cssColor(r.color)) r.color = this._nextColor();
   }
 
@@ -140,7 +144,8 @@ class MetlinkMapCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._loadSettings();
-    if (this._layers) this._drawHome();
+    if (this._el) this._syncZones();
+    if (this._layers) this._drawZones();
   }
 
   // Home Assistant's home zone, falling back to the location in the HA settings.
@@ -151,18 +156,54 @@ class MetlinkMapCard extends HTMLElement {
     return typeof lat === "number" && typeof lon === "number" ? { lat, lon, radius: zone?.radius || 0 } : null;
   }
 
-  _drawHome() {
+  _zoneList() {
+    const states = this._hass?.states || {};
+    return Object.values(states)
+      .filter((state) => state.entity_id.startsWith("zone."))
+      .map((state) => ({
+        id: state.entity_id,
+        name: state.attributes.friendly_name || state.entity_id.slice(5),
+        lat: state.attributes.latitude,
+        lon: state.attributes.longitude,
+        radius: state.attributes.radius || 0,
+      }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }
+
+  _syncZones() {
+    if (!this._el?.zones) return;
+    const zones = this._zoneList();
+    const optionsKey = JSON.stringify(zones.map(({ id, name }) => [id, name]));
+    if (optionsKey !== this._zoneOptionsKey) {
+      this._el.zones.innerHTML = zones.map((zone) => `<option value="${esc(zone.id)}">${esc(zone.name)}</option>`).join("");
+      this._zoneOptionsKey = optionsKey;
+    }
+    const selected = new Set(this._sel.zones || []);
+    for (const option of this._el.zones.options) option.selected = selected.has(option.value);
+    this._el.zoneSize.value = this._sel.zoneSize;
+  }
+
+  _drawZones() {
+    const zones = this._zoneList().filter((zone) => this._sel.zones?.includes(zone.id));
     const home = this._homePoint();
-    const key = home ? `${home.lat},${home.lon},${home.radius}` : "none";
-    if (key === this._homeKey) return;
-    this._homeKey = key;
+    if (home && this._sel.zones?.includes("zone.home") && !zones.some((zone) => zone.id === "zone.home")) {
+      zones.push({ id: "zone.home", name: "Home", ...home });
+    }
+    const sizePercent = Math.min(150, Math.max(50, Number(this._sel.zoneSize) || 100));
+    const key = JSON.stringify([sizePercent, zones]);
+    if (key === this._zonesKey) return;
+    this._zonesKey = key;
     const L = window.L;
     this._layers.home.clearLayers();
-    if (!home) return;
-    const { lat, lon, radius } = home;
-    if (radius) L.circle([lat, lon], { radius, color: "#03a9f4", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(this._layers.home);
-    const icon = L.divIcon({ className: "", iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="mm-home" title="Home">🏠</div>` });
-    L.marker([lat, lon], { icon, keyboard: false }).bindTooltip("Home").addTo(this._layers.home);
+    const size = Math.round(28 * sizePercent / 100);
+    const fontSize = Math.round(16 * sizePercent / 100);
+    for (const zone of zones) {
+      if (typeof zone.lat !== "number" || typeof zone.lon !== "number") continue;
+      if (zone.radius) L.circle([zone.lat, zone.lon], { radius: zone.radius, color: "#03a9f4", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(this._layers.home);
+      const symbol = zone.id === "zone.home" ? "🏠" : "📍";
+      const icon = L.divIcon({ className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: `<div class="mm-home" style="width:${size}px;height:${size}px;font-size:${fontSize}px">${symbol}</div>` });
+      L.marker([zone.lat, zone.lon], { icon, keyboard: false }).bindTooltip(esc(zone.name)).addTo(this._layers.home);
+    }
   }
 
   connectedCallback() { if (this._built) this._apply(); }
@@ -174,7 +215,7 @@ class MetlinkMapCard extends HTMLElement {
     if (this._orient) { this._orient.removeEventListener("change", this._onOrient); this._orient = null; }
     if (this._observer) this._observer.disconnect();
     if (this._map) { this._map.remove(); this._map = null; }
-    this._homeKey = null;
+    this._zonesKey = null;
     this._base = null;
     this._basemapName = null;
     this._fitted = false;
@@ -243,6 +284,7 @@ class MetlinkMapCard extends HTMLElement {
           .mm-wrap .mm-panel .mm-row.mm-fill{flex-wrap:nowrap}
           .mm-wrap .mm-panel .mm-grow{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
           .mm-wrap .mm-panel .mm-grow input[type=range]{flex:1;min-width:0;width:100%}
+          .mm-wrap .mm-panel .zone-list{width:100%;min-height:5.5em;box-sizing:border-box;background:var(--card-background-color);color:var(--primary-text-color)}
           .mm-wrap .mm-panel .opts{flex-direction:column;gap:10px}
           .mm-wrap .alerts{max-width:calc(100% - 240px)}
         </style>
@@ -278,13 +320,17 @@ class MetlinkMapCard extends HTMLElement {
                 <label>Stop bubbles <select class="popup"><option value="light">Light</option><option value="dark">Dark</option></select></label>
               </div>
             </fieldset>
+            <fieldset class="mm-grp"><legend>Zones</legend>
+              <select class="zones zone-list" multiple size="4" aria-label="Show Home Assistant zones"></select>
+              <div class="mm-row mm-fill"><label class="mm-grow">Icon size <input type="range" class="zone-size" min="50" max="150" step="10"></label><output class="zone-size-value"></output></div>
+            </fieldset>
           </div>
           <div class="mm-map"></div>
         </div>
         <div class="mm"><div class="status muted"></div></div>
       </div>`;
     const q = (s) => this.querySelector(s);
-    this._el = { modes: q(".modes"), dim: q(".dim"), startZoom: q(".startzoom"), stopColor: q(".stopcolor"), stopSize: q(".stopsize"), stops: q(".stops"), basemap: q(".basemap"), popup: q(".popup"), search: q(".search"), hits: q(".hits"), picked: q(".picked"), mapDiv: q(".mm-map"), status: q(".status"), alerts: q(".alerts"), panel: q(".mm-panel") };
+    this._el = { modes: q(".modes"), dim: q(".dim"), startZoom: q(".startzoom"), stopColor: q(".stopcolor"), stopSize: q(".stopsize"), stops: q(".stops"), zones: q(".zones"), zoneSize: q(".zone-size"), zoneSizeValue: q(".zone-size-value"), basemap: q(".basemap"), popup: q(".popup"), search: q(".search"), hits: q(".hits"), picked: q(".picked"), mapDiv: q(".mm-map"), status: q(".status"), alerts: q(".alerts"), panel: q(".mm-panel") };
     this._el.mapDiv.style.height = this._height + "px";
     this._el.alerts.parentElement.style.setProperty("--mm-h", this._height + "px");
     q(".mm-gear").addEventListener("click", () => { this._el.panel.hidden = !this._el.panel.hidden; });
@@ -315,6 +361,17 @@ class MetlinkMapCard extends HTMLElement {
       this._save();
     });
     this._el.stops.addEventListener("change", () => { this._sel.stops = this._el.stops.checked; this._changed(); });
+    this._el.zones.addEventListener("change", () => {
+      this._sel.zones = Array.from(this._el.zones.selectedOptions, (option) => option.value);
+      this._save();
+      this._drawZones();
+    });
+    this._el.zoneSize.addEventListener("input", () => {
+      this._sel.zoneSize = Number(this._el.zoneSize.value);
+      this._el.zoneSizeValue.textContent = `${this._sel.zoneSize}%`;
+      this._drawZones();
+    });
+    this._el.zoneSize.addEventListener("change", () => this._save());
     this._el.search.addEventListener("input", () => this._search());
     this._el.picked.addEventListener("input", (e) => {
       const id = e.target.dataset?.color;
@@ -360,6 +417,7 @@ class MetlinkMapCard extends HTMLElement {
       return;
     }
     this._setBasemap();
+    this._drawZones();
     await this._drawRoutes();
     this._drawStops();
     this._subscribe();
@@ -375,6 +433,8 @@ class MetlinkMapCard extends HTMLElement {
     this._el.stopColor.value = cssColor(this._sel.stopColor, "#ffb300");
     this._el.stopSize.value = this._sel.stopSize;
     this._el.stops.checked = !!this._sel.stops;
+    this._syncZones();
+    this._el.zoneSizeValue.textContent = `${this._sel.zoneSize}%`;
     this._el.modes.querySelectorAll("button").forEach((b) => b.classList.toggle("on", this._sel.modes.includes(b.dataset.mode)));
     this._el.picked.innerHTML = [...this._sel.routes].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true })).map((r) => {
       const c = cssColor(r.color, "#546e7a");
@@ -412,7 +472,7 @@ class MetlinkMapCard extends HTMLElement {
     this._homeStart = !!home;
     const map = (this._map = L.map(this._el.mapDiv, { center: home ? [home.lat, home.lon] : CENTRE, zoom: this._sel.zoom, preferCanvas: true }));
     this._layers = { routes: L.layerGroup().addTo(map), stops: L.layerGroup().addTo(map), home: L.layerGroup().addTo(map), vehicles: L.layerGroup().addTo(map) };
-    this._drawHome();
+    this._drawZones();
     map.attributionControl.addAttribution('Metlink data © <a href="https://www.gw.govt.nz/" target="_blank" rel="noopener noreferrer">Greater Wellington Regional Council</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>) · Live AIS via <a href="https://aisstream.io/" target="_blank" rel="noopener noreferrer">aisstream.io</a>, provided without warranty');
     this._vehicleMarkers = new Map();
     map.on("moveend", () => { clearTimeout(this._moveTimer); this._moveTimer = setTimeout(() => this._drawStops(), 400); });
