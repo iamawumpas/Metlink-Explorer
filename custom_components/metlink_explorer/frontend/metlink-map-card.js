@@ -166,6 +166,7 @@ class MetlinkMapCard extends HTMLElement {
         lat: state.attributes.latitude,
         lon: state.attributes.longitude,
         radius: state.attributes.radius || 0,
+        icon: state.attributes.icon || (state.entity_id === "zone.home" ? "mdi:home" : "mdi:map-marker-radius"),
       }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   }
@@ -187,7 +188,7 @@ class MetlinkMapCard extends HTMLElement {
     const zones = this._zoneList().filter((zone) => this._sel.zones?.includes(zone.id));
     const home = this._homePoint();
     if (home && this._sel.zones?.includes("zone.home") && !zones.some((zone) => zone.id === "zone.home")) {
-      zones.push({ id: "zone.home", name: "Home", ...home });
+      zones.push({ id: "zone.home", name: "Home", icon: "mdi:home", ...home });
     }
     const sizePercent = Math.min(150, Math.max(50, Number(this._sel.zoneSize) || 100));
     const key = JSON.stringify([sizePercent, zones]);
@@ -200,8 +201,10 @@ class MetlinkMapCard extends HTMLElement {
     for (const zone of zones) {
       if (typeof zone.lat !== "number" || typeof zone.lon !== "number") continue;
       if (zone.radius) L.circle([zone.lat, zone.lon], { radius: zone.radius, color: "#03a9f4", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(this._layers.home);
-      const symbol = zone.id === "zone.home" ? "🏠" : "📍";
-      const icon = L.divIcon({ className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: `<div class="mm-home" style="width:${size}px;height:${size}px;font-size:${fontSize}px">${symbol}</div>` });
+      const labelSize = Math.round(11 * sizePercent / 100);
+      const iconName = esc(zone.icon || (zone.id === "zone.home" ? "mdi:home" : "mdi:map-marker-radius"));
+      const markerHtml = `<div class="mm-zone"><div class="mm-home" style="width:${size}px;height:${size}px;font-size:${fontSize}px"><ha-icon icon="${iconName}"></ha-icon></div><span class="mm-zone-name" style="font-size:${labelSize}px">${esc(zone.name)}</span></div>`;
+      const icon = L.divIcon({ className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: markerHtml });
       L.marker([zone.lat, zone.lon], { icon, keyboard: false }).bindTooltip(esc(zone.name)).addTo(this._layers.home);
     }
   }
@@ -258,7 +261,8 @@ class MetlinkMapCard extends HTMLElement {
           .mm-wrap .abody{position:relative;margin-top:6px;padding:8px 28px 8px 10px;max-height:calc(var(--mm-h, 400px) - 80px);overflow-y:auto;overscroll-behavior:contain;border-radius:8px;background:#fff3e0;color:#3e2723;border-left:4px solid #e65100;box-shadow:0 2px 8px rgba(0,0,0,.45)}
           .mm-wrap .aclose{position:absolute;top:2px;right:4px;background:none;border:0;font-size:20px;line-height:1;color:inherit;cursor:pointer}
           .mm-wrap .item{padding:6px 0;border-top:1px solid rgba(0,0,0,.15)}.mm-wrap .item:first-of-type{border-top:0}.mm-wrap .item p{margin:2px 0 0;white-space:pre-wrap}
-          .mm-home{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #03a9f4;box-shadow:0 1px 4px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+          .mm-home{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #03a9f4;box-shadow:0 1px 4px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;box-sizing:border-box}.mm-home ha-icon{--mdc-icon-size:70%;width:70%;height:70%;color:#03a9f4}
+          .mm-zone{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column}.mm-zone-name{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);max-width:120px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.92);color:#263238;box-shadow:0 1px 3px rgba(0,0,0,.45);font:600 11px/1.3 sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
           .mm-wrap .achip{display:inline-block;border-radius:10px;padding:0 7px;margin-left:4px;font-weight:600;font-size:12px}
           .mm-wrap .item{border-left:5px solid #e65100;padding-left:8px;margin-left:-4px}
           .mm-wrap .item.sev-severe{border-left-color:#c62828;background:#ffebee}.mm-wrap .item.sev-warning{border-left-color:#ef6c00;background:#fff3e0}.mm-wrap .item.sev-info{border-left-color:#1565c0;background:#e3f2fd}

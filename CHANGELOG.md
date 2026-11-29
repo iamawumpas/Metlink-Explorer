@@ -5,6 +5,13 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.5] - 2026-11-29
+
+### Improved - Zone icons and labels on the map
+
+- Selected Home Assistant zones now use their configured Home Assistant icons instead of generic emoji pins, with standard zone icon fallbacks when no custom icon is set.
+- Each selected zone's friendly name is displayed directly beneath its marker, and the existing Icon size control scales both the icon and label.
+
 ## [2.9.4] - 2026-11-29
 
 ### Added - Show Home Assistant zones on the map
