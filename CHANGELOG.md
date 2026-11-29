@@ -5,6 +5,12 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.6] - 2026-11-29
+
+### Fixed - Zone label size stays consistent
+
+- Zone icons now scale with the Icon size control without also scaling the friendly-name labels beneath them, keeping label text consistent with other map text at every icon size.
+
 ## [2.9.5] - 2026-11-29
 
 ### Improved - Zone icons and labels on the map

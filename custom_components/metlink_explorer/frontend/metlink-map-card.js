@@ -201,9 +201,8 @@ class MetlinkMapCard extends HTMLElement {
     for (const zone of zones) {
       if (typeof zone.lat !== "number" || typeof zone.lon !== "number") continue;
       if (zone.radius) L.circle([zone.lat, zone.lon], { radius: zone.radius, color: "#03a9f4", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(this._layers.home);
-      const labelSize = Math.round(11 * sizePercent / 100);
       const iconName = esc(zone.icon || (zone.id === "zone.home" ? "mdi:home" : "mdi:map-marker-radius"));
-      const markerHtml = `<div class="mm-zone"><div class="mm-home" style="width:${size}px;height:${size}px;font-size:${fontSize}px"><ha-icon icon="${iconName}"></ha-icon></div><span class="mm-zone-name" style="font-size:${labelSize}px">${esc(zone.name)}</span></div>`;
+      const markerHtml = `<div class="mm-zone"><div class="mm-home" style="width:${size}px;height:${size}px;font-size:${fontSize}px"><ha-icon icon="${iconName}"></ha-icon></div><span class="mm-zone-name">${esc(zone.name)}</span></div>`;
       const icon = L.divIcon({ className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: markerHtml });
       L.marker([zone.lat, zone.lon], { icon, keyboard: false }).bindTooltip(esc(zone.name)).addTo(this._layers.home);
     }
