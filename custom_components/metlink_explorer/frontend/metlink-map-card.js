@@ -212,7 +212,7 @@ class MetlinkMapCard extends HTMLElement {
           @media (prefers-reduced-motion:reduce){.mm-late{animation:none}}
           .mm .pr{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:4px 10px 4px 12px;border:1px solid rgba(128,128,128,.6);font-weight:600}.mm .pr-toggle,.mm .pr button{background:none;border:0;color:inherit;cursor:pointer;padding:0 2px;position:relative;z-index:1}.mm .pr-toggle{flex:1;min-width:0;text-align:center;font:inherit}.mm .pr-color{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;cursor:pointer;line-height:1}.mm .pr-color input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}.mm .pr-color:has(input:focus-visible){outline:2px solid currentColor;outline-offset:2px}
           .mm-dark .leaflet-popup-content-wrapper,.mm-dark .leaflet-popup-tip{background:#263238;color:#eceff1}.mm-dark .mm-pop .muted{color:#b0bec5}.mm-dark .mm-pop .warn{color:#ffb74d}.mm-dark .leaflet-popup-close-button{color:#eceff1}
-          .mm-wrap{position:relative}.mm-wrap .alerts{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;max-width:calc(100% - 100px);width:max-content;font:13px/1.35 sans-serif}
+          .mm-wrap{position:relative;overflow:hidden;isolation:isolate;z-index:0}.mm-wrap .alerts{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;max-width:calc(100% - 100px);width:max-content;font:13px/1.35 sans-serif}
           .mm-wrap .ahead{display:block;margin:0 auto;padding:5px 12px;border-radius:14px;border:1px solid #e65100;background:#fff3e0;color:#5d4037;font:600 13px sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
           .mm-wrap .abody{position:relative;margin-top:6px;padding:8px 28px 8px 10px;max-height:calc(var(--mm-h, 400px) - 80px);overflow-y:auto;overscroll-behavior:contain;border-radius:8px;background:#fff3e0;color:#3e2723;border-left:4px solid #e65100;box-shadow:0 2px 8px rgba(0,0,0,.45)}
           .mm-wrap .aclose{position:absolute;top:2px;right:4px;background:none;border:0;font-size:20px;line-height:1;color:inherit;cursor:pointer}
@@ -225,7 +225,7 @@ class MetlinkMapCard extends HTMLElement {
           .mm-wrap .sev-severe .asev{background:#c62828}.mm-wrap .sev-warning .asev{background:#ef6c00}.mm-wrap .sev-info .asev{background:#1565c0}
           .mm-wrap .ahead.sev-severe{border-color:#c62828;background:#ffebee}.mm-wrap .ahead.sev-info{border-color:#1565c0;background:#e3f2fd}
           .mm-wrap .mm-ctl{position:absolute;top:8px;right:8px;z-index:5;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:94px;max-height:calc(var(--mm-h, 100vh) - 16px);max-height:min(calc(var(--mm-h, 100vh) - 16px),calc(100dvh - 16px))}
-          .mm-wrap .mm-ctl-list{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+          .mm-wrap .mm-ctl-list{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;touch-action:pan-y}
           .mm-wrap .mm-ctl .chips{flex-direction:column;align-items:stretch;margin:0;gap:6px}
           .mm-wrap .mm-ctl .pr{box-sizing:border-box;width:100%;justify-content:space-between;gap:8px;padding:4px 8px 4px 10px}
           .mm-wrap .mm-ctl button.chip{white-space:nowrap;padding:4px 8px}
@@ -681,12 +681,12 @@ class MetlinkMapCard extends HTMLElement {
     }
   }
 
-  // Picked bus routes are shown on their own. Each other active mode shows every route it has. Bus with nothing picked shows all buses.
+  // Active modes provide live vehicles (and non-bus route lines); picked routes provide their own route lines as well.
   _scope() {
     const { routes, modes } = this._sel;
     return {
       picked: routes.filter((r) => r.enabled !== false).map((r) => r.id),
-      wide: modes.filter((m) => m !== "bus" || !routes.length),
+      wide: [...modes],
     };
   }
 

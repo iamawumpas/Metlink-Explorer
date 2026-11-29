@@ -5,6 +5,15 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.3] - 2026-11-29
+
+### Fixed - Bus tracking and mobile map controls
+
+- Why: selecting the Bus mode while also choosing a specific bus route could hide live vehicles on all other bus routes because the broader vehicle subscription was being suppressed.
+- The Bus mode now keeps all live bus movements visible while selected route chips continue to show only their route lines. If Bus is active without a selected route, live buses are shown without drawing bus route lines.
+- Why: mobile browser scrolling could allow the map's chip controls to appear over other Home Assistant dashboard cards.
+- The map now clips and isolates its controls within the card boundary, while keeping touch scrolling contained inside long chip lists.
+
 ## [2.9.2] - 2026-11-17
 
 ### Fixed - Map chips stay within the screen
