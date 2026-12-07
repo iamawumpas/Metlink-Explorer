@@ -10,7 +10,7 @@
   </tr>
   <tr>
     <td colspan="2" style="border: none; padding-top: 0.5em;">
-  <strong>Version:</strong> 2.10.3
+  <strong>Version:</strong> 2.10.4
     </td>
   </tr>
 </table>
@@ -23,7 +23,7 @@ A Home Assistant custom integration that brings Wellington public transport from
 
 Simply put I got frustrated :smile:
 
-I don't like the Metlik website and phone app, and I tried the Metlink Wellington Transport for Home Assistant and trying to make my it do things the entities couldn't/wouldn't/probably shouldn't do.
+I don't like the Metlink website and phone app, and I tried the Metlink Wellington Transport for Home Assistant integration, and got frustrated trying to make it do things the entities couldn't/wouldn't/probably shouldn't do.
 
 It also turns out that while the Metlink API uses the GTFS standard for publishing its scheduling data and real-time data, it does not fully conform to the standard. The result is many fields do not behave the way they were meant to, contain different data, or data is formatted incorrectly.
 

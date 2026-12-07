@@ -5,6 +5,17 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.4] - 2026-12-07
+
+### Fixed - Alert banner stays above map overlays
+
+- Why: the alert banner's stacking order was too low relative to overlapping map elements.
+- Raised the banner above other map overlays so service alerts remain visible.
+
+### Docs - Corrected introduction wording
+
+- Clarified the README introduction describing the project's motivation.
+
 ## [2.10.3] - 2026-11-29
 
 ### Docs - Refreshed map example and API links
