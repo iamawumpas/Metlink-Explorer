@@ -138,6 +138,61 @@ def test_polling_follows_subscribers():
     asyncio.run(main())
 
 
+def test_feed_specific_subscribers_stop_only_unneeded_feeds():
+    async def main():
+        svc = service({PATHS["v"]: VEHICLES, PATHS["t"]: UPDATES, PATHS["a"]: ALERTS})
+        alert_updates = []
+        remove_alerts = svc.subscribe(alert_updates.append, feeds=frozenset({"alerts"}))
+        await asyncio.sleep(0)
+        assert svc._http.calls == [PATHS["a"]]
+        assert alert_updates == ["alerts"]
+
+        remove_card = svc.subscribe(lambda _: None)
+        await asyncio.sleep(0)
+        assert set(svc._http.calls) == set(PATHS.values())
+        remove_card()
+        assert set(svc._tasks) == {"alerts"}
+        remove_alerts()
+        assert not svc.running
+        # A new subscriber must not lose its task when the old task finishes cancelling.
+        remove_again = svc.subscribe(lambda _: None, feeds=frozenset({"alerts"}))
+        await asyncio.sleep(0)
+        assert set(svc._tasks) == {"alerts"}
+        remove_again()
+        await svc.async_stop()
+
+    asyncio.run(main())
+
+
+def test_stop_waits_for_unsubscribed_feed_to_finish_cancelling():
+    async def main():
+        started = asyncio.Event()
+        cancelling = asyncio.Event()
+        finish = asyncio.Event()
+
+        class SlowCancelHttp:
+            async def get_json(self, _path):
+                started.set()
+                try:
+                    await asyncio.Future()
+                finally:
+                    cancelling.set()
+                    await finish.wait()
+
+        svc = RealtimeService(SlowCancelHttp())
+        unsubscribe = svc.subscribe(lambda _: None, feeds=frozenset({"alerts"}))
+        await started.wait()
+        unsubscribe()
+        await cancelling.wait()
+        stopping = asyncio.create_task(svc.async_stop())
+        await asyncio.sleep(0)
+        assert not stopping.done()
+        finish.set()
+        await stopping
+
+    asyncio.run(main())
+
+
 def test_auth_failure_stops_that_feed_only():
     async def main():
         async def fast_sleep(_):

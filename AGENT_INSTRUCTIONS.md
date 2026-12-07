@@ -73,8 +73,8 @@ Run these steps in order. Stop and report if any step fails; do not skip steps.
 
 ### 3.2 Integration vs card
 - The integration is a data service. The card is the UI and holds the user's route and stop selections.
-- The config flow asks only for the Metlink API key and the optional AISStream key (and optionally which modes to enable). There is no per-route or per-stop options flow.
-- Entities are diagnostics only: feed status, last update, AIS connection state. No per-route or per-stop entities. No automation support (by design).
+- The config flow asks for the Metlink API key, optional AISStream key, and optional dashboard alert indicator path and colour. The indicator can also be changed in integration options. There is no per-route or per-stop options flow.
+- The network-wide active service alerts sensor exposes an alert count and details. Other entities are diagnostics only. No per-route or per-stop entities.
 - Home Assistant only. No separate HTTP interface for third parties.
 
 ### 3.3 Modes
@@ -100,7 +100,7 @@ custom_components/metlink_explorer/
 
 ### 3.6 Realtime
 - One task per feed (vehicle positions, trip updates, alerts). Decode in an executor and keep only a compact latest snapshot.
-- Data updates every 4-8 seconds for vehicles, so poll vehicles at 10s, trip updates at 30s, and alerts every 3 minutes while a card is subscribed, and stop when nobody is subscribed. The first subscriber triggers an immediate fetch.
+- Data updates every 4-8 seconds for vehicles, so poll vehicles at 10s and trip updates at 30s while a card is subscribed. Poll alerts every 3 minutes while the alert sensor is enabled or a card is subscribed. Stop each feed when it has no subscribers; its first subscriber triggers an immediate fetch.
 - Alerts every 2-5 minutes. Honour `Retry-After` and use exponential backoff with jitter on 429.
 - Push only changed vehicles to subscribers.
 

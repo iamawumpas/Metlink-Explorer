@@ -4,6 +4,10 @@ DOMAIN = "metlink_explorer"
 
 CONF_METLINK_KEY = "metlink_api_key"
 CONF_AIS_KEY = "aisstream_api_key"
+CONF_ALERT_TAB_PATH = "alert_tab_path"
+CONF_ALERT_TAB_COLOR = "alert_tab_color"
+DEFAULT_ALERT_TAB_COLOR = [255, 167, 38]
+EVENT_TAB_INDICATOR_CHANGED = f"{DOMAIN}_tab_indicator_changed"
 METLINK_BASE_URL = "https://api.opendata.metlink.org.nz/v1"
 FRONTEND_URL_BASE = "/metlink_explorer_frontend"
 

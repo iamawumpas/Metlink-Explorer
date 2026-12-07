@@ -119,3 +119,57 @@ def test_settings_require_an_authenticated_user():
         assert conn.log == [("error", 7, "unauthorized")]
 
     asyncio.run(main())
+
+
+def test_tab_indicator_tracks_sensor_options_and_cleanup(monkeypatch):
+    class Bus:
+        def __init__(self):
+            self.listeners = {}
+
+        def async_listen(self, event_type, callback):
+            self.listeners[event_type] = callback
+            return lambda: self.listeners.pop(event_type, None)
+
+    async def main():
+        entry = SimpleNamespace(entry_id="entry", options={"alert_tab_path": "/lovelace/bus", "alert_tab_color": [1, 2, 3]})
+        entity_id = ["sensor.renamed"]
+        registry = SimpleNamespace(async_get_entity_id=lambda *args: entity_id[0])
+        monkeypatch.setattr(ws.er, "async_get", lambda _hass: registry)
+        state_callbacks = {}
+
+        def track(_hass, entity_id, callback):
+            state_callbacks[entity_id] = callback
+            return lambda: state_callbacks.pop(entity_id, None)
+
+        monkeypatch.setattr(ws, "async_track_state_change_event", track)
+        hass, conn = FakeHass(), FakeConnection()
+        hass.data[DOMAIN] = {"entry": entry}
+        hass.bus = Bus()
+        states = {}
+        hass.states = SimpleNamespace(get=states.get)
+        await call(hass, conn, ws.TAB_COMMAND, {})
+        assert conn.log == [
+            ("result", 7, None),
+            ("message", 7, {"path": "/lovelace/bus", "color": [1, 2, 3], "status": "unavailable"}),
+        ]
+        states["sensor.renamed"] = SimpleNamespace(state="2")
+        state_callbacks["sensor.renamed"](None)
+        assert conn.log[-1][2]["status"] == "alert"
+        states["sensor.renamed"].state = "0"
+        state_callbacks["sensor.renamed"](None)
+        assert conn.log[-1][2]["status"] == "clear"
+        entry.options = {"alert_tab_path": "/other/view", "alert_tab_color": [4, 5, 6]}
+        hass.bus.listeners[ws.EVENT_TAB_INDICATOR_CHANGED](None)
+        assert conn.log[-1][2] == {"path": "/other/view", "color": [4, 5, 6], "status": "clear"}
+        entity_id[0] = "sensor.new_name"
+        states["sensor.new_name"] = SimpleNamespace(state="1")
+        hass.bus.listeners[ws.er.EVENT_ENTITY_REGISTRY_UPDATED](None)
+        assert set(state_callbacks) == {"sensor.new_name"}
+        assert conn.log[-1][2]["status"] == "alert"
+        hass.data[DOMAIN].pop("entry")
+        hass.bus.listeners[ws.EVENT_TAB_INDICATOR_CHANGED](None)
+        assert conn.log[-1][2]["path"] == ""
+        conn.subscriptions.pop(7)()
+        assert not state_callbacks and not hass.bus.listeners
+
+    asyncio.run(main())

@@ -10,7 +10,7 @@
   </tr>
   <tr>
     <td colspan="2" style="border: none; padding-top: 0.5em;">
-  <strong>Version:</strong> 2.10.4
+  <strong>Version:</strong> 2.11.0
     </td>
   </tr>
 </table>
@@ -33,11 +33,12 @@ So, I wanted an integration that gathers all of the data, fixes many of these pr
 
 - **Departure board**: search for several stops (up to 8), each shown as a coloured chip, and choose where you are heading from each ("Towards Courtenay Place"). Each stop starts with its next 3 departures; click its heading to expand it independently and scroll through additional departures. Expanded stops collapse after 60 seconds without scrolling. Departures are grouped by stop, with every route and the destination on each row. Delays, early running, cancellations and skipped stops are merged in, and departures after today show the day ("Tue 08:43 AM").
 - **Whole network timetable**: all Metlink routes and stops are downloaded once, stored on disk and checked for changes every day. Bus, train, ferry and cable car are included, and school buses are flagged.
-- **Gentle on the API**: nothing is requested from Metlink while no card is open, and one failing feed never stops another.
+- **Gentle on the API**: vehicle positions and trip updates are requested only while a card is open. The alert sensor keeps the alerts feed updated, and one failing feed never stops another.
 - **Live map**: the `metlink-map-card` shows live buses, trains and ferries, route lines and stops on a Leaflet map limited to the Wellington region. Use the mode buttons (Bus, Train, Ferry, Cable car) and the Filters panel to choose routes, route colours, stop colour and size, the map style and how much to darken it. Toggle a selected bus-route chip to show or hide that route; use its palette icon to change its colour or × to remove it. Select Home Assistant zones to display with their Home Assistant icons and friendly-name labels, and resize their markers from 50% to 150%. Your Home zone is shown by default. Until you choose a transport option, it is otherwise just a map.
-- **Service alerts**: the map shows an alerts button when alerts affect your selection. Alerts are colour coded by severity.
+- **Service alerts**: the map shows an alerts button when alerts affect your selection. Alerts are colour coded by severity. The Active service alerts sensor counts all currently active network alerts. Its `alerts` attribute includes each alert's ID, header, description, severity, cause, effect, active periods, and affected route, mode, stop and trip IDs; `last_successful_update` records when the feed was last fetched. The sensor updates approximately every three minutes and is unavailable if the feed fails or has not yet been fetched. Alert details can increase Home Assistant recorder storage; exclude the sensor from recorder if history is not needed.
+- **Dashboard tab indicator**: optionally colour one dashboard view's icon when any network alert is active. Set the view path and alert colour during setup or later under **Settings > Devices & services > Metlink Explorer > Configure**. Open the desired tab and copy the path from the address bar (for example `/lovelace/transport`), without the server address or query string. Leave the path blank to disable the indicator. The icon is red when alert data is unavailable. Home Assistant frontend changes may require updates to the indicator; existing custom scripts are unaffected.
 - **Ferries via AISStream**: ferry positions come from one shared AISStream connection (the AISStream key is optional). It only runs while a map card is open and can never affect the bus and train data.
-- **No entities to manage**: the integration is a data service. Your choices are saved to your Home Assistant user, so they follow you between browsers and devices. Existing browser-saved choices are imported the first time that user opens a card.
+- **Personal card choices**: the integration is a data service. Your choices are saved to your Home Assistant user, so they follow you between browsers and devices. Existing browser-saved choices are imported the first time that user opens a card.
 
 Add the cards from the dashboard card picker: **Metlink Departure Board** and **Metlink Map**.
 

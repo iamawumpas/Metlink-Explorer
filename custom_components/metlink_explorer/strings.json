@@ -1,12 +1,21 @@
 {
+  "entity": {
+    "sensor": {
+      "active_alerts": {
+        "name": "Active service alerts"
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {
         "title": "Metlink Explorer",
-        "description": "Enter your Metlink Open Data API key. The AISStream key is optional and only needed for live ferry positions.",
+        "description": "Enter your Metlink API key and, optionally, an AISStream key. To colour a dashboard tab for network alerts, enter its view path (for example /lovelace/transport); leave it blank to disable the indicator.",
         "data": {
           "metlink_api_key": "Metlink API key",
-          "aisstream_api_key": "AISStream API key (optional)"
+          "aisstream_api_key": "AISStream API key (optional)",
+          "alert_tab_path": "Dashboard view path (optional)",
+          "alert_tab_color": "Alert colour"
         }
       },
       "reconfigure": {
@@ -19,11 +28,27 @@
     },
     "error": {
       "invalid_auth": "Metlink rejected this API key.",
-      "cannot_connect": "Could not reach the Metlink API. Try again shortly."
+      "cannot_connect": "Could not reach the Metlink API. Try again shortly.",
+      "invalid_tab_path": "Enter a dashboard and view path, such as /lovelace/transport, without the server address."
     },
     "abort": {
       "already_configured": "Metlink Explorer is already set up.",
       "reconfigure_successful": "API keys updated."
+    },
+    "options": {
+      "step": {
+        "init": {
+          "title": "Dashboard alert indicator",
+          "description": "Enter the dashboard view path to colour its tab for network alerts, or leave it blank to disable the indicator.",
+          "data": {
+            "alert_tab_path": "Dashboard view path (optional)",
+            "alert_tab_color": "Alert colour"
+          }
+        }
+      },
+      "error": {
+        "invalid_tab_path": "Enter a dashboard and view path, such as /lovelace/transport, without the server address."
+      }
     }
   }
 }

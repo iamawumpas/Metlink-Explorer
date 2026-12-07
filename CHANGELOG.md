@@ -5,6 +5,19 @@ All notable changes to the Metlink Explorer Home Assistant integration will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.11.0] - 2026-12-07
+
+### Added - Network-wide service alert sensor
+
+- Added an Active service alerts sensor showing the number of active alerts across the network. Its attributes include alert details, affected routes and stops, and the last successful update.
+- The sensor is unavailable when the alert feed fails or has not yet been fetched, rather than reporting no alerts.
+- While the sensor is enabled, alerts are refreshed approximately every three minutes even when no card is open. Vehicle positions and trip updates still stop polling when no card is subscribed.
+
+### Added - Dashboard tab alert indicator
+
+- Optionally colour a dashboard view's icon when any network alert is active. Set the view path and choose a colour during setup or later in the integration's configuration.
+- The icon returns to its normal colour when there are no active alerts and turns red when alert data is unavailable. Existing custom dashboard scripts are unaffected.
+
 ## [2.10.4] - 2026-12-07
 
 ### Fixed - Alert banner stays above map overlays

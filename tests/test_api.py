@@ -18,11 +18,6 @@ class QuietHttp:
         return {"entity": []}
 
 
-class FakeTask:
-    def cancel(self):
-        pass
-
-
 def with_service(tmp_path, body):
     zip_path = tmp_path / "f.zip"
     zip_path.write_bytes(build_zip())
@@ -31,7 +26,10 @@ def with_service(tmp_path, body):
         store = Store(tmp_path / "a.db")
         await store.open(SCHEMA, 1)
         await store.transaction(lambda conn: build_database(conn, zip_path))
-        rt = RealtimeService(QuietHttp(), spawn=lambda coro: (coro.close(), FakeTask())[1])
+        rt = RealtimeService(
+            QuietHttp(),
+            spawn=lambda coro: (coro.close(), asyncio.get_running_loop().create_future())[1],
+        )
         svc = MetlinkService(store, None, rt, lambda: datetime(2026, 1, 6, 7, 0, tzinfo=NZ))
         await svc.async_reload_index()
         try:
@@ -92,9 +90,8 @@ def test_vehicle_subscription_pushes_and_cleans_up(tmp_path):
         rt.snapshot.vehicles = {"1": {"id": "1", "trip_id": "T_in_1", "lat": -41.25, "lon": 174.8}}
         kick()
         assert len(sent) == 1 and sent[0][0]["route"] == "1"
-        for cb in list(rt._subscribers.values()):
-            cb("alerts")  # unrelated feed: no push
-            cb("vehicles")
+        rt._notify("alerts")  # unrelated feed: no push
+        rt._notify("vehicles")
         assert len(sent) == 2
         unsub()
         await asyncio.sleep(0)
@@ -113,9 +110,8 @@ def test_departure_subscription_refreshes_on_trip_updates(tmp_path):
         assert len(tasks) == 1
         await asyncio.gather(*tasks)
         assert [r["trip_id"] for r in sent[0]] == ["T_in_1", "T_in_2"]
-        for cb in list(rt._subscribers.values()):
-            cb("vehicles")  # ignored
-            cb("trip_updates")
+        rt._notify("vehicles")  # ignored
+        rt._notify("trip_updates")
         await asyncio.gather(*tasks)
         assert len(sent) == 2
         stop()

@@ -176,7 +176,7 @@ class RealtimeSnapshot:
 
 
 class RealtimeService:
-    """Polls the three realtime feeds while at least one subscriber is attached."""
+    """Polls each realtime feed while it has subscribers."""
 
     def __init__(
         self,
@@ -194,37 +194,58 @@ class RealtimeService:
         self._clock = clock
         self.snapshot = RealtimeSnapshot()
         self.state = {name: FeedState() for name in FEEDS}
-        self._subscribers: dict[int, Callable[[str], None]] = {}
+        self._subscribers: dict[int, tuple[Callable[[str], None], frozenset[str], bool]] = {}
         self._next_id = 0
         self._tasks: dict[str, asyncio.Task] = {}
+        self._cancelling: set[asyncio.Task] = set()
 
     @property
     def running(self) -> bool:
         return bool(self._tasks)
 
-    def subscribe(self, callback: Callable[[str], None]) -> Callable[[], None]:
-        """Register for per-feed updates; polling starts with the first subscriber."""
+    def subscribe(
+        self,
+        callback: Callable[[str], None],
+        *,
+        feeds: frozenset[str] | None = None,
+        notify_errors: bool = False,
+    ) -> Callable[[], None]:
+        """Register for updates from the requested feeds, or all feeds by default."""
+        requested = frozenset(FEEDS) if feeds is None else feeds
+        if not requested or not requested <= FEEDS.keys():
+            raise ValueError("At least one known realtime feed is required")
         self._next_id += 1
         key = self._next_id
-        self._subscribers[key] = callback
+        self._subscribers[key] = (callback, requested, notify_errors)
         self._ensure_running()
 
         def unsubscribe() -> None:
-            if self._subscribers.pop(key, None) is not None and not self._subscribers:
-                self._cancel()
+            if self._subscribers.pop(key, None) is not None:
+                self._cancel_unneeded()
 
         return unsubscribe
 
     async def async_stop(self) -> None:
         self._subscribers.clear()
-        tasks = list(self._tasks.values())
+        tasks = list(self._tasks.values()) + list(self._cancelling)
         self._cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
     def _ensure_running(self) -> None:
         for name in FEEDS:
-            if name not in self._tasks:
+            if name not in self._tasks and self._has_subscribers(name):
                 self._tasks[name] = self._spawn(self._loop(name))
+
+    def _has_subscribers(self, name: str) -> bool:
+        return any(name in feeds for _, feeds, _ in self._subscribers.values())
+
+    def _cancel_unneeded(self) -> None:
+        for name, task in list(self._tasks.items()):
+            if not self._has_subscribers(name):
+                self._tasks.pop(name)
+                self._cancelling.add(task)
+                task.add_done_callback(self._cancelling.discard)
+                task.cancel()
 
     def _cancel(self) -> None:
         for task in self._tasks.values():
@@ -245,26 +266,34 @@ class RealtimeService:
                 self.snapshot.alerts = parse_alerts(payload)
         except MetlinkAuthError as err:
             state.ok, state.last_error = False, f"auth: {err}"
+            self._notify(name, error=True)
             return -1
         except MetlinkBackoffError as err:
             state.ok, state.last_error = False, str(err)
+            self._notify(name, error=True)
             return max(err.retry_in, 1.0)
         except (MetlinkHttpError, ValueError, AttributeError, TypeError) as err:
             state.ok, state.last_error = False, str(err)
             state.failures += 1
+            self._notify(name, error=True)
             return interval
         state.ok, state.last_error, state.failures = True, None, 0
         state.last_success = self._clock()
-        for callback in list(self._subscribers.values()):
+        self._notify(name)
+        return interval
+
+    def _notify(self, name: str, *, error: bool = False) -> None:
+        for callback, feeds, notify_errors in list(self._subscribers.values()):
+            if name not in feeds or (error and not notify_errors):
+                continue
             try:
                 callback(name)
             except Exception:  # a broken subscriber must not stop polling
                 _LOGGER.exception("Realtime subscriber failed")
-        return interval
 
     async def _loop(self, name: str) -> None:
         try:
-            while self._subscribers:
+            while self._has_subscribers(name):
                 wait = await self.poll_once(name)
                 if wait < 0:
                     _LOGGER.error("Metlink API key rejected; stopping %s polling", name)
@@ -273,7 +302,8 @@ class RealtimeService:
         except asyncio.CancelledError:
             raise
         finally:
-            self._tasks.pop(name, None)
+            if self._tasks.get(name) is asyncio.current_task():
+                self._tasks.pop(name)
 
     def status(self) -> dict[str, dict[str, Any]]:
         return {

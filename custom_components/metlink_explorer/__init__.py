@@ -1,8 +1,8 @@
 """Metlink Explorer v2: a data service for the Metlink cards.
 
-Static timetables live in SQLite and are refreshed daily. Live data is only
-fetched while a card is subscribed. Everything is served over authenticated
-Home Assistant websocket commands, so there are no entities.
+Static timetables live in SQLite and are refreshed daily. Cards receive live
+data over authenticated Home Assistant websocket commands, and an alert
+sensor keeps the alerts feed updated independently.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from .const import (
     CONF_AIS_KEY,
     CONF_METLINK_KEY,
     DOMAIN,
+    EVENT_TAB_INDICATOR_CHANGED,
     FRONTEND_URL_BASE,
     METLINK_BASE_URL,
     STATIC_CHECK_INTERVAL_HOURS,
@@ -41,7 +42,12 @@ from .websocket import async_register_commands
 _LOGGER = logging.getLogger(__name__)
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
-CARD_FILES = ("metlink-settings.js", "metlink-departure-board-card.js", "metlink-map-card.js")
+CARD_FILES = (
+    "metlink-settings.js",
+    "metlink-departure-board-card.js",
+    "metlink-map-card.js",
+    "metlink-tab-indicator.js",
+)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -107,7 +113,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     hass.data.setdefault(DOMAIN, {})["service"] = service
+    hass.data[DOMAIN]["entry"] = entry
     await _async_register_frontend(hass)
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+    hass.bus.async_fire(EVENT_TAB_INDICATOR_CHANGED)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 
@@ -117,7 +126,11 @@ async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, ["sensor"]):
+        return False
     service: MetlinkService | None = hass.data.get(DOMAIN, {}).pop("service", None)
+    hass.data.get(DOMAIN, {}).pop("entry", None)
+    hass.bus.async_fire(EVENT_TAB_INDICATOR_CHANGED)
     if service is not None:
         await service.realtime.async_stop()
         if service.ais is not None:
